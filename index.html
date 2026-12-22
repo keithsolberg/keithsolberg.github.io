@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boiler Up Invitational Results</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --fg: #18181b;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --subtle: #fafafa;
+      --accent: #18181b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 40px 20px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--fg);
+      background: var(--bg);
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.375rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .meta {
+      margin: 4px 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .download {
+      font-size: 0.875rem;
+      color: var(--fg);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .download:hover {
+      background: var(--subtle);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tabs {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .tabs button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.875rem;
+      padding: 6px 14px;
+      cursor: pointer;
+    }
+
+    .tabs button + button {
+      border-left: 1px solid var(--border);
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    input[type="search"] {
+      font: inherit;
+      font-size: 0.875rem;
+      padding: 6px 10px;
+      width: 240px;
+      max-width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--fg);
+      background: var(--bg);
+    }
+
+    input[type="search"]:focus {
+      outline: 2px solid var(--fg);
+      outline-offset: -1px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--subtle);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:hover {
+      background: var(--subtle);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    th.num {
+      text-align: right;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+    }
+
+    footer {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: inherit;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Boiler Up Invitational</h1>
+        <p class="meta">September 19, 2026 &middot; West Lafayette, IN</p>
+      </div>
+      <a class="download" href="boiler_up_invitational_results.xlsx" download>Download .xlsx</a>
+    </header>
+
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="Division">
+        <button role="tab" id="tab-men" aria-selected="true" data-division="men">Men's</button>
+        <button role="tab" id="tab-women" aria-selected="false" data-division="women">Women's</button>
+      </div>
+      <input id="search" type="search" placeholder="Filter by name or club..." aria-label="Filter results">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="num">Place</th>
+            <th class="num">Score</th>
+            <th>Club</th>
+            <th>First Name</th>
+            <th>Last Name</th>
+            <th class="num">Result</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <footer>
+      <span id="count"></span>
+      <a href="https://clubrunning.org/races/race_results.php?race=1516" target="_blank" rel="noopener">Source: NIRCA</a>
+    </footer>
+  </main>
+
+  <script>
+    const DATA = {"men":[{"place":"1","score":"1","club":"University of Illinois","first":"Jensen","last":"Bidmead","time":"24:04.58"},{"place":"2","score":"2","club":"Indiana University","first":"Ian","last":"Lah","time":"26:29.56"},{"place":"3","score":"3","club":"University of Illinois","first":"Max","last":"Henige","time":"26:34.78"},{"place":"4","score":"4","club":"Purdue University","first":"Jack","last":"Graham","time":"26:43.14"},{"place":"5","score":"5","club":"Purdue University","first":"Ryan","last":"Miloudi","time":"27:22.17"},{"place":"6","score":"6","club":"University of Illinois","first":"Jeremy","last":"Perez","time":"27:26.53"},{"place":"7","score":"7","club":"Purdue University","first":"Brodey","last":"Lu","time":"27:33.22"},{"place":"8","score":"8","club":"University of Illinois","first":"Alex","last":"Demas","time":"27:34.12"},{"place":"9","score":"9","club":"Ball State University","first":"Lincoln","last":"Clark","time":"27:34.46"},{"place":"10","score":"10","club":"University of Illinois","first":"Blake","last":"Salbilla","time":"27:40.15"},{"place":"11","score":"(11)","club":"University of Illinois","first":"Braden","last":"Stillmaker","time":"27:43.10"},{"place":"12","score":"12","club":"Ball State University","first":"Owen","last":"Allen","time":"27:43.43"},{"place":"13","score":"13","club":"Purdue University","first":"Isaac","last":"Perrin","time":"27:50.56"},{"place":"14","score":"14","club":"Purdue University","first":"Callum","last":"Sproul","time":"27:51.56"},{"place":"15","score":"(15)","club":"Purdue University","first":"John","last":"Clinton","time":"28:10.74"},{"place":"16","score":"(16)","club":"University of Illinois","first":"Jack","last":"Wilkinson","time":"28:19.13"},{"place":"17","score":"-","club":"University of Illinois","first":"Kevin","last":"Diederich","time":"28:20.26"},{"place":"18","score":"(17)","club":"Purdue University","first":"Devansh","last":"Shah","time":"28:22.43"},{"place":"19","score":"18","club":"Indiana University","first":"Enzo","last":"Crivello","time":"28:24.35"},{"place":"20","score":"-","club":"Purdue University","first":"Nathaniel","last":"Beck","time":"28:29.21"},{"place":"21","score":"-","club":"University of Illinois","first":"Keith","last":"Solberg","time":"28:31.34"},{"place":"22","score":"-","club":"Purdue University","first":"Hayden","last":"Nagel","time":"28:31.97"},{"place":"23","score":"-","club":"University of Illinois","first":"Maxwell","last":"Maloney","time":"28:32.66"},{"place":"24","score":"19","club":"Indiana University","first":"Julian","last":"Hipp","time":"28:35.43"},{"place":"25","score":"20","club":"Indiana University","first":"Joey","last":"Maddalon","time":"28:37.78"},{"place":"26","score":"-","club":"Purdue University","first":"Jack","last":"Lynch","time":"28:40.88"},{"place":"27","score":"-","club":"Purdue University","first":"Shravan","last":"Pradeep","time":"28:43.92"},{"place":"28","score":"21","club":"Bowling Green State University","first":"Quinn","last":"Rader","time":"28:50.40"},{"place":"29","score":"-","club":"Purdue University","first":"Alex","last":"Appiah","time":"28:52.31"},{"place":"30","score":"-","club":"Purdue University","first":"Austin","last":"Fritz","time":"28:55.76"},{"place":"31","score":"22","club":"Indiana University","first":"Paul","last":"Cormany","time":"29:04.27"},{"place":"32","score":"-","club":"University of Illinois","first":"Gunnar","last":"Sulzen","time":"29:05.72"},{"place":"33","score":"-","club":"Purdue University","first":"Nathan","last":"Liu","time":"29:13.00"},{"place":"34","score":"-","club":"University of Illinois","first":"Eli","last":"Scott","time":"29:17.91"},{"place":"35","score":"-","club":"Purdue University","first":"Aidric","last":"Pfeifer","time":"29:18.85"},{"place":"36","score":"-","club":"Purdue University","first":"Nathan","last":"Traub","time":"29:20.01"},{"place":"37","score":"-","club":"University of Illinois","first":"Alex","last":"Beckerman","time":"29:27.23"},{"place":"38","score":"(23)","club":"Indiana University","first":"Jay","last":"Bangle","time":"29:27.67"},{"place":"39","score":"-","club":"Purdue University","first":"Kyle","last":"Woehler","time":"29:31.24"},{"place":"40","score":"-","club":"Purdue University","first":"Jack","last":"Zimmerman","time":"29:38.36"},{"place":"41","score":"-","club":"University of Illinois","first":"Ben","last":"Hoffman","time":"29:40.91"},{"place":"42","score":"(24)","club":"Indiana University","first":"Will","last":"LeCoque","time":"29:41.26"},{"place":"43","score":"-","club":"Purdue University","first":"Nathan","last":"Jurgens","time":"29:42.26"},{"place":"44","score":"-","club":"Indiana University","first":"Evan","last":"Hinkle","time":"29:42.97"},{"place":"45","score":"-","club":"Purdue University","first":"Nathan","last":"Sauber","time":"29:44.49"},{"place":"46","score":"-","club":"University of Illinois","first":"Jerome","last":"Graessle","time":"29:48.42"},{"place":"47","score":"-","club":"University of Illinois","first":"Kyle","last":"McCoskey","time":"29:54.75"},{"place":"48","score":"-","club":"University of Illinois","first":"Brendan","last":"Graven","time":"30:02.19"},{"place":"49","score":"-","club":"Indiana University","first":"James","last":"O\u0027Driscoll","time":"30:06.72"},{"place":"50","score":"-","club":"Purdue University","first":"Harrison","last":"Bernfield","time":"30:14.90"},{"place":"51","score":"-","club":"University of Illinois","first":"Jonah","last":"Diehl","time":"30:19.85"},{"place":"52","score":"-","club":"Purdue University","first":"Sean","last":"Bohne","time":"30:21.56"},{"place":"53","score":"-","club":"Purdue University","first":"Owen","last":"Galvin","time":"30:27.18"},{"place":"54","score":"-","club":"Indiana University","first":"Sam","last":"Knezevich","time":"30:28.38"},{"place":"55","score":"25","club":"Washington University","first":"Ian","last":"Farley","time":"30:43.62"},{"place":"56","score":"-","club":"Indiana University","first":"Aidan","last":"Lawson","time":"30:49.15"},{"place":"57","score":"-","club":"Indiana University","first":"Nick","last":"Ralph","time":"30:49.90"},{"place":"58","score":"26","club":"Ball State University","first":"Zachary","last":"Hinckley","time":"30:50.48"},{"place":"59","score":"-","club":"University of Illinois","first":"Eric","last":"Ramirez Miranda","time":"30:57.09"},{"place":"60","score":"27","club":"Washington University","first":"Braden","last":"Rueter","time":"31:00.47"},{"place":"61","score":"-","club":"Purdue University","first":"Jack","last":"Heit","time":"31:03.03"},{"place":"62","score":"-","club":"University of Illinois","first":"Gabriel","last":"Inojosa","time":"31:13.86"},{"place":"63","score":"-","club":"Purdue University","first":"Jack","last":"Shinneman","time":"31:14.45"},{"place":"64","score":"-","club":"Purdue University","first":"Samuel","last":"Bibeau","time":"31:17.70"},{"place":"65","score":"28","club":"Bowling Green State University","first":"Caden","last":"Fromm","time":"31:26.05"},{"place":"66","score":"-","club":"Purdue University","first":"Joey","last":"Arroyo","time":"31:31.94"},{"place":"67","score":"-","club":"Indiana University","first":"Mohammad","last":"Khalil","time":"31:34.64"},{"place":"68","score":"-","club":"University of Illinois","first":"Morgan","last":"Frederick","time":"31:36.61"},{"place":"69","score":"-","club":"Purdue University","first":"Nick","last":"Anderson","time":"31:38.05"},{"place":"70","score":"-","club":"Purdue University","first":"Connor","last":"Bossong","time":"31:38.53"},{"place":"71","score":"-","club":"Purdue University","first":"Lorren","last":"Westerfeld","time":"31:41.83"},{"place":"72","score":"-","club":"Indiana University","first":"Dhilan","last":"Mistry","time":"31:47.66"},{"place":"73","score":"-","club":"Purdue University","first":"Connor","last":"Boyd","time":"31:50.73"},{"place":"74","score":"-","club":"Indiana University","first":"Bryce","last":"Winiger","time":"32:03.94"},{"place":"75","score":"29","club":"Washington University","first":"Daniel","last":"Feltis","time":"32:04.99"},{"place":"76","score":"-","club":"University of Illinois","first":"Evan","last":"Kemph","time":"32:07.42"},{"place":"77","score":"-","club":"Indiana University","first":"Andrew","last":"DiDonna","time":"32:09.51"},{"place":"78","score":"-","club":"University of Illinois","first":"Josef","last":"Gabriel","time":"32:10.30"},{"place":"79","score":"-","club":"Purdue University","first":"Owen","last":"Spiezio","time":"32:12.92"},{"place":"80","score":"-","club":"University of Illinois","first":"Alan","last":"Gu","time":"32:14.95"},{"place":"81","score":"-","club":"Purdue University","first":"Liam","last":"Weinberg","time":"32:16.32"},{"place":"82","score":"-","club":"Purdue University","first":"Sahit","last":"Jayaweera","time":"32:19.05"},{"place":"83","score":"-","club":"University of Illinois","first":"Marcus","last":"Finley","time":"32:25.67"},{"place":"84","score":"30","club":"Washington University","first":"Cole","last":"Benson","time":"32:41.11"},{"place":"85","score":"-","club":"University of Illinois","first":"Adam","last":"Wilson","time":"32:45.50"},{"place":"86","score":"-","club":"Purdue University","first":"Cohen","last":"Bell","time":"32:48.66"},{"place":"87","score":"-","club":"University of Illinois","first":"Ryland","last":"O’Hanlon","time":"32:49.77"},{"place":"88","score":"-","club":"University of Illinois","first":"Iñigo","last":"Serrano","time":"32:51.35"},{"place":"89","score":"-","club":"University of Illinois","first":"Austin","last":"Stevenson","time":"32:51.91"},{"place":"90","score":"-","club":"Purdue University","first":"Cole","last":"Burnett","time":"33:00.26"},{"place":"91","score":"-","club":"Indiana University","first":"Henry","last":"Steele","time":"33:05.15"},{"place":"92","score":"-","club":"Purdue University","first":"Ian","last":"Doering","time":"33:06.40"},{"place":"93","score":"-","club":"Indiana University","first":"Jackson","last":"Haynes","time":"33:13.40"},{"place":"94","score":"-","club":"University of Illinois","first":"Henry","last":"Carpenter","time":"33:14.05"},{"place":"95","score":"-","club":"University of Illinois","first":"Liam","last":"Grady","time":"33:17.36"},{"place":"96","score":"31","club":"Ball State University","first":"Luke","last":"Rodriguez","time":"33:31.06"},{"place":"97","score":"-","club":"Purdue University","first":"Keaton","last":"Chew","time":"33:38.98"},{"place":"98","score":"-","club":"University of Illinois","first":"Aedric","last":"Addington","time":"33:49.60"},{"place":"99","score":"32","club":"Bowling Green State University","first":"Dylan","last":"Carson","time":"33:53.79"},{"place":"100","score":"-","club":"University of Illinois","first":"Ryan","last":"Wilson","time":"33:57.77"},{"place":"101","score":"-","club":"Purdue University","first":"Jacob","last":"Roach","time":"34:11.55"},{"place":"102","score":"-","club":"Indiana University","first":"Evan","last":"Palmquist","time":"34:14.42"},{"place":"103","score":"-","club":"University of Illinois","first":"Carter","last":"Tiemann","time":"34:15.13"},{"place":"104","score":"-","club":"Purdue University","first":"Eiljah","last":"Carter","time":"34:30.85"},{"place":"105","score":"-","club":"University of Illinois","first":"Brian","last":"Allison","time":"34:38.82"},{"place":"106","score":"-","club":"Indiana University","first":"Rishi","last":"Naagappan","time":"34:45.49"},{"place":"107","score":"-","club":"University of Illinois","first":"Ayden","last":"Ketelsen","time":"34:47.63"},{"place":"108","score":"33","club":"Washington University","first":"Terry","last":"Li","time":"34:49.73"},{"place":"109","score":"-","club":"Purdue University","first":"Sean","last":"Rade","time":"35:00.15"},{"place":"110","score":"-","club":"University of Illinois","first":"Robert","last":"Henkel","time":"35:19.53"},{"place":"111","score":"-","club":"University of Illinois","first":"Mikey","last":"Crowe","time":"35:29.06"},{"place":"112","score":"-","club":"Purdue University","first":"Matthew","last":"Rodarmel","time":"35:34.56"},{"place":"113","score":"-","club":"Purdue University","first":"Camden","last":"Bettag","time":"35:38.55"},{"place":"114","score":"34","club":"Bowling Green State University","first":"Will","last":"Ramsby","time":"35:40.34"},{"place":"115","score":"-","club":"University of Illinois","first":"Miles","last":"Moomaw","time":"35:46.23"},{"place":"116","score":"-","club":"Purdue University","first":"Tyler","last":"Wisniewski","time":"36:11.69"},{"place":"117","score":"35","club":"Bowling Green State University","first":"Ian","last":"Clark","time":"36:31.77"},{"place":"118","score":"-","club":"Purdue University","first":"William","last":"Van Leeuwen","time":"36:37.64"},{"place":"119","score":"-","club":"University of Illinois","first":"Avery","last":"Bennett","time":"36:44.33"},{"place":"120","score":"-","club":"Indiana University","first":"Aaron","last":"Obert","time":"36:54.48"},{"place":"121","score":"-","club":"Purdue University","first":"Andrew","last":"Yick","time":"37:01.87"},{"place":"122","score":"(36)","club":"Washington University","first":"Robert","last":"Gabel","time":"37:02.26"},{"place":"123","score":"37","club":"Ball State University","first":"Brynner","last":"Sloan","time":"37:06.67"},{"place":"124","score":"-","club":"Purdue University","first":"Michael","last":"Brown","time":"37:49.82"},{"place":"125","score":"(38)","club":"Washington University","first":"Phoenix","last":"Jarosz","time":"37:55.37"},{"place":"126","score":"(39)","club":"Bowling Green State University","first":"Brennan","last":"Bruen","time":"38:16.79"},{"place":"127","score":"-","club":"Indiana University","first":"Jack","last":"deBeers","time":"38:23.34"},{"place":"128","score":"(40)","club":"Bowling Green State University","first":"Owen","last":"Thornsbury","time":"38:59.30"},{"place":"129","score":"-","club":"University of Illinois","first":"Ralph","last":"Marcial","time":"39:13.41"},{"place":"130","score":"-","club":"Indiana University","first":"Jonathan","last":"Kitch","time":"39:36.44"},{"place":"131","score":"(41)","club":"Ball State University","first":"Brayden","last":"Purvis","time":"39:46.00"},{"place":"132","score":"-","club":"Bowling Green State University","first":"Noel","last":"Shelly","time":"40:04.59"},{"place":"133","score":"-","club":"Bowling Green State University","first":"Ethan","last":"Denman","time":"41:11.02"},{"place":"134","score":"-","club":"Purdue University","first":"Morgan","last":"Kavan","time":"41:27.58"},{"place":"135","score":"-","club":"Purdue University","first":"Wen","last":"Fan","time":"42:13.15"},{"place":"136","score":"-","club":"University of Illinois","first":"Terry","last":"Ryson","time":"43:46.52"},{"place":"137","score":"-","club":"Purdue University","first":"Satyam","last":"Singh","time":"44:39.97"},{"place":"138","score":"-","club":"Washington University","first":"Grayson","last":"Miller","time":"45:03.05"},{"place":"139","score":"-","club":"Indiana University","first":"Joshua","last":"Hidalgo","time":"45:21.05"},{"place":"","score":"","club":"Purdue University","first":"Nathaniel","last":"Hershberger","time":""},{"place":"","score":"","club":"Purdue University","first":"Evan","last":"Stenke","time":""},{"place":"","score":"","club":"Purdue University","first":"Karthik","last":"Sivakumar","time":""},{"place":"","score":"","club":"Purdue University","first":"Jordan","last":"Lupatkin","time":""},{"place":"","score":"","club":"Indiana University","first":"Christopher","last":"Cleveland","time":""},{"place":"","score":"","club":"Purdue University","first":"Isaac","last":"Pingry","time":""},{"place":"","score":"","club":"Purdue University","first":"Sumantra","last":"Basu","time":""},{"place":"","score":"","club":"Purdue University","first":"Noah","last":"Masotta","time":""},{"place":"","score":"","club":"Ball State University","first":"Owen","last":"Griffin","time":""}],"women":[{"place":"1","score":"1","club":"Purdue University","first":"Jillian","last":"Lemer","time":"23:13.72"},{"place":"2","score":"2","club":"Purdue University","first":"Olivia","last":"Theiling","time":"26:00.82"},{"place":"3","score":"3","club":"Purdue University","first":"Mae","last":"Mohar","time":"26:31.89"},{"place":"4","score":"4","club":"Bowling Green State University","first":"Nicole","last":"Reubi","time":"26:50.56"},{"place":"5","score":"5","club":"Purdue University","first":"Gretchen","last":"Drexler","time":"26:54.13"},{"place":"6","score":"6","club":"University of Illinois","first":"Lenny","last":"Sterritt","time":"27:01.15"},{"place":"7","score":"7","club":"University of Illinois","first":"Fatima","last":"Siddiqui","time":"27:01.79"},{"place":"8","score":"8","club":"Purdue University","first":"Sara","last":"Bostwick","time":"27:19.19"},{"place":"9","score":"9","club":"University of Illinois","first":"Sophia","last":"Libman","time":"27:21.95"},{"place":"10","score":"10","club":"University of Illinois","first":"Caitlin","last":"Thomas","time":"27:42.28"},{"place":"11","score":"(11)","club":"Purdue University","first":"Addison","last":"Kester","time":"27:47.13"},{"place":"12","score":"12","club":"University of Illinois","first":"Annika","last":"Luthe","time":"27:53.01"},{"place":"13","score":"(13)","club":"Purdue University","first":"Ava","last":"Geiger","time":"27:56.77"},{"place":"14","score":"-","club":"Indiana University","first":"Corinne","last":"Schatz","time":"28:02.83"},{"place":"15","score":"-","club":"Purdue University","first":"Kelly","last":"Makovic","time":"28:05.64"},{"place":"16","score":"14","club":"Ball State University","first":"Kalyani","last":"Schilling","time":"28:09.04"},{"place":"17","score":"(15)","club":"University of Illinois","first":"Jennifer","last":"Ruiz","time":"28:12.61"},{"place":"18","score":"16","club":"Washington University","first":"Maya","last":"Wohl","time":"28:45.43"},{"place":"19","score":"-","club":"Purdue University","first":"Lauren","last":"Matlack","time":"28:52.39"},{"place":"20","score":"17","club":"Ball State University","first":"Victoria","last":"Snyder","time":"28:52.71"},{"place":"21","score":"18","club":"Bowling Green State University","first":"Marissa","last":"Gessner","time":"29:01.38"},{"place":"22","score":"(19)","club":"University of Illinois","first":"Maddie","last":"Gentsch","time":"29:31.49"},{"place":"23","score":"-","club":"Purdue University","first":"Kara","last":"Soto","time":"29:49.24"},{"place":"24","score":"20","club":"Washington University","first":"Reed","last":"Cooley","time":"29:54.98"},{"place":"25","score":"-","club":"Purdue University","first":"Cali","last":"Tyler","time":"29:58.22"},{"place":"26","score":"21","club":"Washington University","first":"Anna","last":"Kwok","time":"30:28.90"},{"place":"27","score":"22","club":"Washington University","first":"Jasmine","last":"George","time":"30:36.93"},{"place":"28","score":"-","club":"University of Illinois","first":"Haley","last":"McCune","time":"30:39.29"},{"place":"29","score":"23","club":"Washington University","first":"Allison","last":"Minion","time":"30:47.43"},{"place":"30","score":"-","club":"Purdue University","first":"Megan","last":"Graf","time":"30:54.98"},{"place":"31","score":"-","club":"Purdue University","first":"Hannah","last":"Hampson","time":"30:58.93"},{"place":"32","score":"-","club":"Purdue University","first":"Emily","last":"Enright","time":"31:06.14"},{"place":"33","score":"(24)","club":"Washington University","first":"Ella","last":"Cheong","time":"31:07.46"},{"place":"34","score":"(25)","club":"Washington University","first":"Chiara Jole","last":"Fornari","time":"31:26.61"},{"place":"35","score":"26","club":"Bowling Green State University","first":"Ashley","last":"Elchert","time":"31:29.86"},{"place":"36","score":"-","club":"Purdue University","first":"Emma","last":"Dornbush","time":"31:54.61"},{"place":"37","score":"27","club":"Ball State University","first":"Ella","last":"Todd","time":"32:05.75"},{"place":"38","score":"-","club":"Purdue University","first":"Madison","last":"McDonough","time":"32:28.66"},{"place":"39","score":"28","club":"Bowling Green State University","first":"Aiva","last":"Pejeau","time":"32:42.77"},{"place":"40","score":"29","club":"Bowling Green State University","first":"Hannah","last":"Costa","time":"33:12.27"},{"place":"41","score":"-","club":"Purdue University","first":"Emily","last":"Minion","time":"33:55.48"},{"place":"42","score":"30","club":"Ball State University","first":"Kyla","last":"French","time":"34:35.97"},{"place":"43","score":"-","club":"University of Illinois","first":"Kyariane","last":"Joseph","time":"34:44.74"},{"place":"44","score":"-","club":"Purdue University","first":"Emily","last":"Gutierrez-Aparicio","time":"36:00.26"},{"place":"45","score":"-","club":"Purdue University","first":"Emma","last":"Reid","time":"36:46.77"},{"place":"46","score":"-","club":"Washington University","first":"Samantha","last":"Hartung","time":"39:42.58"},{"place":"47","score":"-","club":"Purdue University","first":"Emma","last":"Patneau","time":"39:44.26"},{"place":"48","score":"31","club":"Ball State University","first":"Reagan","last":"Cole","time":"40:28.61"},{"place":"49","score":"-","club":"Washington University","first":"Hannah","last":"Warfield","time":"40:34.79"},{"place":"50","score":"-","club":"University of Illinois","first":"Violet","last":"Schnizlein","time":"23:35:25.00"},{"place":"51","score":"-","club":"Purdue University","first":"Maddie","last":"Bruns","time":"23:43:39.00"},{"place":"","score":"","club":"Bowling Green State University","first":"Sam","last":"Keller","time":""},{"place":"","score":"","club":"Bowling Green State University","first":"Addie","last":"Busbey","time":""},{"place":"","score":"","club":"Ball State University","first":"Kylie","last":"Cole","time":""},{"place":"","score":"","club":"University of Illinois","first":"Samantha","last":"Anderson","time":""}]};
+
+    let division = "men";
+    const tbody = document.getElementById("rows");
+    const countEl = document.getElementById("count");
+    const searchEl = document.getElementById("search");
+    const tabs = document.querySelectorAll(".tabs button");
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[ch]);
+    }
+
+    function render() {
+      const q = searchEl.value.trim().toLowerCase();
+      const list = DATA[division].filter(r => {
+        if (!q) return true;
+        return (
+          r.club.toLowerCase().includes(q) ||
+          r.first.toLowerCase().includes(q) ||
+          r.last.toLowerCase().includes(q) ||
+          `${r.first} ${r.last}`.toLowerCase().includes(q)
+        );
+      });
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">No matching results.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(r => `
+          <tr>
+            <td class="num">${escapeHtml(r.place)}</td>
+            <td class="num">${escapeHtml(r.score)}</td>
+            <td>${escapeHtml(r.club)}</td>
+            <td>${escapeHtml(r.first)}</td>
+            <td>${escapeHtml(r.last)}</td>
+            <td class="num">${escapeHtml(r.time)}</td>
+          </tr>`).join("");
+      }
+
+      countEl.textContent = `${list.length} of ${DATA[division].length} results`;
+    }
+
+    tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        division = btn.dataset.division;
+        tabs.forEach(b => b.setAttribute("aria-selected", String(b === btn)));
+        render();
+      });
+    });
+
+    searchEl.addEventListener("input", render);
+    render();
+  </script>
+</body>
+</html>
