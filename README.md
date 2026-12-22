@@ -8,4 +8,4 @@ truke
 
 ### Yuh
 
-[hello](youtube.com)
+[hello](https://www.youtube.com/)
