@@ -30,6 +30,38 @@
       margin: 0 auto;
     }
 
+    .global-search-wrap {
+      margin-bottom: 20px;
+    }
+
+    .global-search-wrap input[type="search"] {
+      width: 100%;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+
+    .global-results {
+      margin-bottom: 28px;
+    }
+
+    .global-results-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+    }
+
+    .global-results-header h2 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .global-results-header span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
     .race-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -286,6 +318,34 @@
 </head>
 <body>
   <main>
+    <div class="global-search-wrap">
+      <input id="global-search" type="search" placeholder="Search an athlete across all races (e.g. name)..." aria-label="Search athlete across all races">
+    </div>
+
+    <section class="global-results hidden" id="global-results" aria-live="polite">
+      <div class="global-results-header">
+        <h2>All-Race Results</h2>
+        <span id="global-count"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Race</th>
+              <th>Division</th>
+              <th>Club</th>
+              <th>Name</th>
+              <th class="num">Place</th>
+              <th class="num">Result</th>
+              <th class="num">Pace (/mi)</th>
+            </tr>
+          </thead>
+          <tbody id="global-rows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="race-view">
     <nav class="race-tabs" id="race-tabs" role="tablist" aria-label="Races"></nav>
 
     <header>
@@ -325,6 +385,7 @@
       <span id="count"></span>
       <a id="source-link" href="#" target="_blank" rel="noopener"></a>
     </footer>
+    </div>
   </main>
 
   <script>
@@ -350,6 +411,114 @@
     const searchEl = document.getElementById("search");
     const divTabs = document.querySelectorAll("#div-tabs button");
     const viewTabs = document.querySelectorAll("#view-tabs button");
+    const globalSearchEl = document.getElementById("global-search");
+    const globalResultsEl = document.getElementById("global-results");
+    const globalRowsEl = document.getElementById("global-rows");
+    const globalCountEl = document.getElementById("global-count");
+    const raceViewEl = document.getElementById("race-view");
+
+    function calcPace(timeStr, distKm) {
+      if (!timeStr || !distKm) return "";
+      const parts = String(timeStr).trim().split(":");
+      if (parts.length < 2 || parts.length > 3) return "";
+      const nums = parts.map(Number);
+      if (nums.some(n => Number.isNaN(n))) return "";
+      const totalSec = nums.length === 3
+        ? nums[0] * 3600 + nums[1] * 60 + nums[2]
+        : nums[0] * 60 + nums[1];
+      if (totalSec <= 0) return "";
+      const miles = distKm / 1.609344;
+      const paceSec = Math.round(totalSec / miles);
+      const mins = Math.floor(paceSec / 60);
+      const secs = paceSec % 60;
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function getDistKm(race, div, subRace) {
+      if (subRace && subRace.mixed) return 6;
+      if (race.distance === "5K") return 5;
+      return div === "men" ? 8 : 6;
+    }
+
+    // Pre-index all individual entries across all races in chronological order
+    const ALL_ENTRIES = [];
+    RACES.forEach(race => {
+      if (race.subRaces) {
+        race.subRaces.forEach(sr => {
+          if (sr.mixed) {
+            sr.results.forEach(r => ALL_ENTRIES.push({
+              race: race.tabLabel, div: `${sr.label} (6K)`, distKm: 6, club: r.club, first: r.first, last: r.last, place: r.place, time: r.time
+            }));
+          } else {
+            sr.men.forEach(r => ALL_ENTRIES.push({
+              race: race.tabLabel, div: `Men's ${sr.label} (8K)`, distKm: 8, club: r.club, first: r.first, last: r.last, place: r.place, time: r.time
+            }));
+            sr.women.forEach(r => ALL_ENTRIES.push({
+              race: race.tabLabel, div: `Women's ${sr.label} (6K)`, distKm: 6, club: r.club, first: r.first, last: r.last, place: r.place, time: r.time
+            }));
+          }
+        });
+      } else {
+        const menDist = race.distance === "5K" ? 5 : 8;
+        const womenDist = race.distance === "5K" ? 5 : 6;
+        race.men.forEach(r => ALL_ENTRIES.push({
+          race: race.tabLabel, div: `Men's (${menDist}K)`, distKm: menDist, club: r.club, first: r.first, last: r.last, place: r.place, time: r.time
+        }));
+        race.women.forEach(r => ALL_ENTRIES.push({
+          race: race.tabLabel, div: `Women's (${womenDist}K)`, distKm: womenDist, club: r.club, first: r.first, last: r.last, place: r.place, time: r.time
+        }));
+      }
+    });
+
+    function matchesAthlete(entry, q) {
+      const f = entry.first.toLowerCase();
+      const l = entry.last.toLowerCase();
+      const full = `${f} ${l}`.trim();
+      const rev = `${l}, ${f}`.trim();
+      if (full.includes(q) || rev.includes(q)) return true;
+
+      // Handle multi-word queries like "Keith Solberg" matching "K. Solberg" (RunSignup initials)
+      // or truncated Hy-Tek names like "Audre Fitzpatrick"
+      const parts = q.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) {
+        const qFirst = parts[0].replace(/\.$/, "");
+        const qLast = parts.slice(1).join(" ");
+        const fClean = f.replace(/\.$/, "");
+        if (l.includes(qLast) && (fClean.startsWith(qFirst) || qFirst.startsWith(fClean))) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function renderGlobalSearch() {
+      const q = globalSearchEl.value.trim().toLowerCase();
+      if (!q) {
+        globalResultsEl.classList.add("hidden");
+        raceViewEl.classList.remove("hidden");
+        return;
+      }
+
+      globalResultsEl.classList.remove("hidden");
+      raceViewEl.classList.add("hidden");
+
+      const hits = ALL_ENTRIES.filter(e => matchesAthlete(e, q));
+      if (!hits.length) {
+        globalRowsEl.innerHTML = '<tr><td colspan="7" class="empty">No matching athlete results found.</td></tr>';
+      } else {
+        globalRowsEl.innerHTML = hits.map(e => `
+          <tr>
+            <td>${escapeHtml(e.race)}</td>
+            <td>${escapeHtml(e.div)}</td>
+            <td>${escapeHtml(e.club)}</td>
+            <td>${escapeHtml(`${e.first} ${e.last}`.trim())}</td>
+            <td class="num">${escapeHtml(e.place)}</td>
+            <td class="num">${escapeHtml(e.time)}</td>
+            <td class="num">${escapeHtml(calcPace(e.time, e.distKm))}</td>
+          </tr>`).join("");
+      }
+      globalCountEl.textContent = `${hits.length} race${hits.length === 1 ? "" : "s"} found`;
+    }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, ch => ({
@@ -398,7 +567,7 @@
       });
     }
 
-    function renderIndividualList(source, q) {
+    function renderIndividualList(source, q, distKm) {
       thead.innerHTML = `
         <tr>
           <th class="num">Place</th>
@@ -407,6 +576,7 @@
           <th>First Name</th>
           <th>Last Name</th>
           <th class="num">Result</th>
+          <th class="num">Pace (/mi)</th>
         </tr>`;
 
       const list = source.filter(r => {
@@ -420,7 +590,7 @@
       });
 
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty">No matching results.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">No matching results.</td></tr>';
       } else {
         tbody.innerHTML = list.map(r => `
           <tr>
@@ -430,19 +600,21 @@
             <td>${escapeHtml(r.first)}</td>
             <td>${escapeHtml(r.last)}</td>
             <td class="num">${escapeHtml(r.time)}</td>
+            <td class="num">${escapeHtml(calcPace(r.time, distKm))}</td>
           </tr>`).join("");
       }
 
       countEl.textContent = `${list.length} of ${source.length} results`;
     }
 
-    function renderTeamList(raceKey, source, q) {
+    function renderTeamList(raceKey, source, q, distKm) {
       thead.innerHTML = `
         <tr>
           <th class="num">Place</th>
           <th class="num">Score</th>
           <th>Club</th>
           <th class="num">Average</th>
+          <th class="num">Pace (/mi)</th>
         </tr>`;
 
       const list = source.filter(t => {
@@ -454,7 +626,7 @@
       });
 
       if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="empty">No matching teams.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No matching teams.</td></tr>';
       } else {
         tbody.innerHTML = list.map(t => {
           const key = `${raceKey}:${t.club}`;
@@ -465,6 +637,7 @@
               <td class="num">${escapeHtml(t.score)}</td>
               <td class="club-cell"><span class="caret">&#9654;</span>${escapeHtml(t.club)}</td>
               <td class="num">${escapeHtml(t.avg)}</td>
+              <td class="num">${escapeHtml(calcPace(t.avg, distKm))}</td>
             </tr>`;
           if (isOpen) {
             html += t.scorers.map(s => `
@@ -473,6 +646,7 @@
                 <td class="num">${escapeHtml(s.score)}</td>
                 <td class="scorer-name">${escapeHtml(s.name)}</td>
                 <td class="num">${escapeHtml(s.time)}</td>
+                <td class="num">${escapeHtml(calcPace(s.time, distKm))}</td>
               </tr>`).join("");
           }
           return html;
@@ -504,25 +678,27 @@
 
       if (race.subRaces) {
         const sr = race.subRaces[activeSubIndex];
+        const distKm = getDistKm(race, division, sr);
         if (sr.mixed) {
           divViewGroupsEl.classList.add("hidden");
-          renderIndividualList(sr.results, q);
+          renderIndividualList(sr.results, q, distKm);
         } else {
           divViewGroupsEl.classList.remove("hidden");
           if (view === "individual") {
-            renderIndividualList(sr[division], q);
+            renderIndividualList(sr[division], q, distKm);
           } else {
             const teams = division === "men" ? sr.menTeam : sr.womenTeam;
-            renderTeamList(`${race.id}:${sr.id}:${division}`, teams, q);
+            renderTeamList(`${race.id}:${sr.id}:${division}`, teams, q, distKm);
           }
         }
       } else {
+        const distKm = getDistKm(race, division, null);
         divViewGroupsEl.classList.remove("hidden");
         if (view === "individual") {
-          renderIndividualList(race[division], q);
+          renderIndividualList(race[division], q, distKm);
         } else {
           const teams = division === "men" ? race.menTeam : race.womenTeam;
-          renderTeamList(`${race.id}:${division}`, teams, q);
+          renderTeamList(`${race.id}:${division}`, teams, q, distKm);
         }
       }
     }
@@ -546,6 +722,7 @@
     });
 
     searchEl.addEventListener("input", render);
+    globalSearchEl.addEventListener("input", renderGlobalSearch);
     renderRaceTabs();
     renderSubRaceTabs();
     render();
