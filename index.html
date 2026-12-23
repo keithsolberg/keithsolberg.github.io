@@ -592,15 +592,7 @@
 
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Division</th>
-                <th class="num">Races</th>
-                <th class="num">5K PR</th>
-                <th class="num">6K / 8K PR</th>
-              </tr>
-            </thead>
+            <thead id="roster-thead"></thead>
             <tbody id="roster-rows"></tbody>
           </table>
         </div>
@@ -655,6 +647,7 @@
     let selectedAthleteKey = null;
     let indSort = { col: null, dir: null }; // col: "club" | "first" | "last", dir: "asc" | "desc"
     let teamSort = { col: null, dir: null }; // col: "club" | "avg", dir: "asc" | "desc"
+    let rosterSort = { col: null, dir: null }; // col: "races" | "pr5k" | "prMain", dir: "asc" | "desc"
     const expandedTeams = new Set();
 
     const yearTabsEl = document.getElementById("year-tabs");
@@ -665,6 +658,7 @@
     const portfolioViewEl = document.getElementById("portfolio-view");
     const rosterDivTabs = document.querySelectorAll("#roster-div-tabs button");
     const rosterSearchEl = document.getElementById("roster-search");
+    const rosterTheadEl = document.getElementById("roster-thead");
     const rosterRowsEl = document.getElementById("roster-rows");
     const rosterCountEl = document.getElementById("roster-count");
     const backToRosterBtn = document.getElementById("back-to-roster");
@@ -947,12 +941,50 @@
       rosterListViewEl.classList.remove("hidden");
       document.title = "Illinois Cross Country Club Roster";
 
+      rosterTheadEl.innerHTML = `
+        <tr>
+          <th>Name</th>
+          <th>Division</th>
+          <th class="num sortable" data-sort="races" aria-sort="${ariaSortVal(rosterSort, "races")}">Races${sortIndicator(rosterSort, "races")}</th>
+          <th class="num sortable" data-sort="pr5k" aria-sort="${ariaSortVal(rosterSort, "pr5k")}">5K PR${sortIndicator(rosterSort, "pr5k")}</th>
+          <th class="num sortable" data-sort="prMain" aria-sort="${ariaSortVal(rosterSort, "prMain")}">6K / 8K PR${sortIndicator(rosterSort, "prMain")}</th>
+        </tr>`;
+
+      rosterTheadEl.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          cycleSort(rosterSort, th.dataset.sort);
+          renderRosterPanel();
+        });
+      });
+
       const q = rosterSearchEl.value.trim().toLowerCase();
       const list = ICCC_ROSTER.filter(a => {
         if (rosterDiv !== "all" && a.gender !== rosterDiv) return false;
         if (!q) return true;
         return a.name.toLowerCase().includes(q) || `${a.lastLow}, ${a.firstLow}`.includes(q);
       });
+
+      if (rosterSort.col) {
+        const col = rosterSort.col;
+        const mult = rosterSort.dir === "asc" ? 1 : -1;
+        const getMainPrSec = (a) => {
+          const pr = a.gender === "women" ? a.pr6k : (a.pr8k || a.pr6k);
+          return pr ? parseTimeSeconds(pr.time) : Infinity;
+        };
+        list.sort((a, b) => {
+          if (col === "races") {
+            return (a.races.length - b.races.length) * mult;
+          }
+          const av = col === "pr5k" ? (a.pr5k ? parseTimeSeconds(a.pr5k.time) : Infinity) : getMainPrSec(a);
+          const bv = col === "pr5k" ? (b.pr5k ? parseTimeSeconds(b.pr5k.time) : Infinity) : getMainPrSec(b);
+          const aHas = Number.isFinite(av);
+          const bHas = Number.isFinite(bv);
+          if (!aHas && !bHas) return 0;
+          if (!aHas) return 1;
+          if (!bHas) return -1;
+          return (av - bv) * mult;
+        });
+      }
 
       if (!list.length) {
         rosterRowsEl.innerHTML = '<tr><td colspan="5" class="empty">No matching athletes found.</td></tr>';
