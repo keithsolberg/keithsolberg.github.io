@@ -253,6 +253,32 @@
       background: var(--subtle);
     }
 
+    th.sortable {
+      cursor: pointer;
+      user-select: none;
+    }
+
+    th.sortable:hover {
+      color: var(--fg);
+    }
+
+    th.sortable[aria-sort="ascending"],
+    th.sortable[aria-sort="descending"] {
+      color: var(--fg);
+    }
+
+    .sort-arrow {
+      display: inline-block;
+      margin-left: 4px;
+      font-size: 0.72rem;
+      opacity: 0.5;
+    }
+
+    th.sortable[aria-sort="ascending"] .sort-arrow,
+    th.sortable[aria-sort="descending"] .sort-arrow {
+      opacity: 1;
+    }
+
     tbody tr:last-child td {
       border-bottom: 0;
     }
@@ -366,6 +392,14 @@
       display: block;
     }
 
+    .block-i-sm {
+      display: inline-block;
+      width: 11px;
+      height: 14px;
+      vertical-align: -2px;
+      margin-left: 5px;
+    }
+
     .roster-nav-btn:hover {
       background: var(--subtle);
     }
@@ -470,7 +504,7 @@
               <th>Date</th>
               <th>Race</th>
               <th>Division</th>
-              <th>Club</th>
+              <th>Team</th>
               <th>Name</th>
               <th class="num">Place</th>
               <th class="num">Result</th>
@@ -522,7 +556,7 @@
           <button role="tab" aria-selected="false" data-view="team">Team</button>
         </div>
       </div>
-      <input id="search" type="search" placeholder="Filter by name or club..." aria-label="Filter results">
+      <input id="search" type="search" placeholder="Filter by name or team..." aria-label="Filter results">
     </div>
 
     <div class="table-wrap">
@@ -619,6 +653,8 @@
     let view = "individual";
     let rosterDiv = "all";
     let selectedAthleteKey = null;
+    let indSort = { col: null, dir: null }; // col: "club" | "first" | "last", dir: "asc" | "desc"
+    let teamSort = { col: null, dir: null }; // col: "club" | "avg", dir: "asc" | "desc"
     const expandedTeams = new Set();
 
     const yearTabsEl = document.getElementById("year-tabs");
@@ -834,7 +870,7 @@
             <td>${escapeHtml(e.date)}</td>
             <td>${escapeHtml(e.race)}</td>
             <td>${escapeHtml(e.div)}</td>
-            <td>${escapeHtml(e.club)}</td>
+            <td>${renderClub(e.club)}</td>
             <td>${escapeHtml(`${e.first} ${e.last}`.trim())}</td>
             <td class="num">${escapeHtml(e.place)}</td>
             <td class="num">${escapeHtml(e.time)}</td>
@@ -848,6 +884,13 @@
       return String(str).replace(/[&<>"']/g, ch => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       })[ch]);
+    }
+
+    const BLOCK_I_INLINE = '<svg class="block-i-sm" viewBox="0 0 24 32" aria-hidden="true"><path d="M2 2h20v7h-5v14h5v7H2v-7h5V9H2V2z" fill="#FF5F05" stroke="#13294B" stroke-width="2.4" stroke-linejoin="miter"/></svg>';
+
+    function renderClub(club) {
+      const esc = escapeHtml(club);
+      return club === ICCC_NAME ? `${esc}${BLOCK_I_INLINE}` : esc;
     }
 
     function getYearRaces() {
@@ -1015,17 +1058,48 @@
       });
     }
 
+    function sortIndicator(state, col) {
+      if (state.col !== col) return '<span class="sort-arrow">&#8597;</span>';
+      return state.dir === "asc"
+        ? '<span class="sort-arrow">&#9650;</span>'
+        : '<span class="sort-arrow">&#9660;</span>';
+    }
+
+    function ariaSortVal(state, col) {
+      if (state.col !== col) return "none";
+      return state.dir === "asc" ? "ascending" : "descending";
+    }
+
+    function cycleSort(state, col) {
+      if (state.col !== col) {
+        state.col = col;
+        state.dir = "asc";
+      } else if (state.dir === "asc") {
+        state.dir = "desc";
+      } else {
+        state.col = null;
+        state.dir = null;
+      }
+    }
+
     function renderIndividualList(source, q, distKm) {
       thead.innerHTML = `
         <tr>
           <th class="num">Place</th>
           <th class="num">Score</th>
-          <th>Club</th>
-          <th>First Name</th>
-          <th>Last Name</th>
+          <th class="sortable" data-sort="club" aria-sort="${ariaSortVal(indSort, "club")}">Team${sortIndicator(indSort, "club")}</th>
+          <th class="sortable" data-sort="first" aria-sort="${ariaSortVal(indSort, "first")}">First Name${sortIndicator(indSort, "first")}</th>
+          <th class="sortable" data-sort="last" aria-sort="${ariaSortVal(indSort, "last")}">Last Name${sortIndicator(indSort, "last")}</th>
           <th class="num">Result</th>
           <th class="num">Pace (/mi)</th>
         </tr>`;
+
+      thead.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          cycleSort(indSort, th.dataset.sort);
+          render();
+        });
+      });
 
       const list = source.filter(r => {
         if (!q) return true;
@@ -1037,6 +1111,16 @@
         );
       });
 
+      if (indSort.col) {
+        const col = indSort.col;
+        const mult = indSort.dir === "asc" ? 1 : -1;
+        list.sort((a, b) => {
+          const av = String(a[col] || "").toLowerCase();
+          const bv = String(b[col] || "").toLowerCase();
+          return av.localeCompare(bv) * mult;
+        });
+      }
+
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="7" class="empty">No matching results.</td></tr>';
       } else {
@@ -1044,7 +1128,7 @@
           <tr>
             <td class="num">${escapeHtml(r.place)}</td>
             <td class="num">${escapeHtml(r.score)}</td>
-            <td>${escapeHtml(r.club)}</td>
+            <td>${renderClub(r.club)}</td>
             <td>${escapeHtml(r.first)}</td>
             <td>${escapeHtml(r.last)}</td>
             <td class="num">${escapeHtml(r.time)}</td>
@@ -1060,10 +1144,17 @@
         <tr>
           <th class="num">Place</th>
           <th class="num">Score</th>
-          <th>Club</th>
-          <th class="num">Average</th>
+          <th class="sortable" data-sort="club" aria-sort="${ariaSortVal(teamSort, "club")}">Team${sortIndicator(teamSort, "club")}</th>
+          <th class="num sortable" data-sort="avg" aria-sort="${ariaSortVal(teamSort, "avg")}">Average${sortIndicator(teamSort, "avg")}</th>
           <th class="num">Pace (/mi)</th>
         </tr>`;
+
+      thead.querySelectorAll("th.sortable").forEach(th => {
+        th.addEventListener("click", () => {
+          cycleSort(teamSort, th.dataset.sort);
+          render();
+        });
+      });
 
       const list = source.filter(t => {
         if (!q) return true;
@@ -1072,6 +1163,19 @@
           t.scorers.some(s => s.name.toLowerCase().includes(q))
         );
       });
+
+      if (teamSort.col) {
+        const col = teamSort.col;
+        const mult = teamSort.dir === "asc" ? 1 : -1;
+        list.sort((a, b) => {
+          if (col === "avg") {
+            return (parseTimeSeconds(a.avg) - parseTimeSeconds(b.avg)) * mult;
+          }
+          const av = String(a.club || "").toLowerCase();
+          const bv = String(b.club || "").toLowerCase();
+          return av.localeCompare(bv) * mult;
+        });
+      }
 
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="5" class="empty">No matching teams.</td></tr>';
@@ -1083,7 +1187,7 @@
             <tr class="team-row" data-key="${escapeHtml(key)}" aria-expanded="${isOpen}">
               <td class="num">${escapeHtml(t.place)}</td>
               <td class="num">${escapeHtml(t.score)}</td>
-              <td class="club-cell"><span class="caret">&#9654;</span>${escapeHtml(t.club)}</td>
+              <td class="club-cell"><span class="caret">&#9654;</span>${renderClub(t.club)}</td>
               <td class="num">${escapeHtml(t.avg)}</td>
               <td class="num">${escapeHtml(calcPace(t.avg, distKm))}</td>
             </tr>`;
