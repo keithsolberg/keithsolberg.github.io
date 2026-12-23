@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Race Results</title>
+  <title>University of Illinois Cross Country Club Results</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 32'%3E%3Cpath d='M2 2h20v7h-5v14h5v7H2v-7h5V9H2V2z' fill='%23FF5F05' stroke='%2313294B' stroke-width='2.2' stroke-linejoin='miter'/%3E%3C/svg%3E">
   <style>
     :root {
       --bg: #ffffff;
@@ -939,7 +940,6 @@
 
       portfolioViewEl.classList.add("hidden");
       rosterListViewEl.classList.remove("hidden");
-      document.title = "Illinois Cross Country Club Roster";
 
       rosterTheadEl.innerHTML = `
         <tr>
@@ -1017,7 +1017,6 @@
     }
 
     function renderPortfolio(ath) {
-      document.title = `${ath.name} · Illinois Cross Country Club`;
       const divLabel = ath.gender === "men" ? "Men's" : (ath.gender === "women" ? "Women's" : "Mixed");
       portfolioNameEl.textContent = ath.name;
       portfolioMetaEl.textContent = `${ICCC_NAME} · ${divLabel}`;
@@ -1251,7 +1250,6 @@
 
     function render() {
       const race = getYearRaces()[activeRaceIndex];
-      document.title = `${race.title} Results`;
       raceTitleEl.textContent = race.title;
       raceMetaEl.textContent = race.meta;
       downloadLinkEl.href = race.xlsx;
